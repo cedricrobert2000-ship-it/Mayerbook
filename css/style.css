@@ -2112,3 +2112,9 @@ dialog.sheet > .btn.block { margin-top: 6px; }
 .theme-switch button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 0 var(--border); }
 .theme-card { display: grid; gap: 10px; margin-top: 18px; }
 .theme-card h3 { margin: 0; font-size: 1rem; }
+
+
+/* Écran « connexion impossible » */
+.offline { max-width: 420px; margin: 12vh auto 0; text-align: center; display: grid; justify-items: center; gap: 6px; padding: 28px 22px; }
+.offline h1 { margin: 10px 0 2px; font-size: 1.5rem; }
+.offline p { margin: 0 0 14px; }

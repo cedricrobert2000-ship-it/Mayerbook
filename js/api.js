@@ -17,8 +17,18 @@ const SUB_LIGHT_COLS = 'id,item_id,student_id,status,understood,score,total,subm
    --------------------------------------------------------- */
 
 function createSupaApi(cfg) {
+  // Aucune requête ne doit attendre indéfiniment (serveur en pause, réseau coupé…)
+  const fetchWithTimeout = (input, init = {}) => {
+    const ctrl = new AbortController();
+    // Lectures : 15 s ; envois (photos, copies) : 2 min pour les connexions lentes
+    const method = (init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const t = setTimeout(() => ctrl.abort(), method === 'GET' || method === 'HEAD' ? 15000 : 120000);
+    if (init.signal) init.signal.addEventListener('abort', () => ctrl.abort(), { once: true });
+    return fetch(input, { ...init, signal: ctrl.signal }).finally(() => clearTimeout(t));
+  };
   const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true }
+    auth: { persistSession: true, autoRefreshToken: true },
+    global: { fetch: fetchWithTimeout }
   });
 
   const check = ({ data, error }) => {
@@ -27,6 +37,7 @@ function createSupaApi(cfg) {
   };
 
   function translateError(msg) {
+    if (/abort|Failed to fetch|NetworkError|Load failed|timeout/i.test(msg)) return 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.';
     if (/Invalid login credentials/i.test(msg)) return 'Identifiant ou mot de passe incorrect.';
     if (/User already registered/i.test(msg)) return 'Un compte existe déjà avec cette adresse.';
     if (/Password should be at least/i.test(msg)) return 'Mot de passe trop court (6 caractères minimum).';

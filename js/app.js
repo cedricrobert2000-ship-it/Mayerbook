@@ -502,10 +502,34 @@ window.addEventListener('hashchange', () => { Modal.close(); route(); });
 
 /* ---------- Démarrage ---------- */
 
+/** Écran quand le serveur ne répond pas : jamais de roue de chargement infinie. */
+function showOffline() {
+  hideSplash();
+  document.body.dataset.role = 'login';
+  $('#bottomnav').hidden = true;
+  $('#app').innerHTML = `
+    <div class="offline card">
+      ${mascot('snooze', { mood: 'worried', size: 110, anim: 'bob' })}
+      <h1>Connexion impossible</h1>
+      <p class="muted">${navigator.onLine === false ? 'Ton téléphone n’a pas de connexion internet.' : 'Le serveur de Mayerbook ne répond pas pour l’instant.'}</p>
+      <button class="btn primary big block" data-action="retry-start">${icon('rotate-ccw')} Réessayer</button>
+    </div>`;
+}
+Actions['retry-start'] = () => location.reload();
+
+const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
 (async () => {
-  try { Session = await Api.getSession(); } catch (e) { console.error(e); Session = null; }
+  try {
+    Session = await withTimeout(Api.getSession(), 12000);
+  } catch (e) {
+    console.error(e);
+    // Une session est mémorisée mais le serveur ne répond pas : on le dit au lieu de tourner sans fin
+    if (Api.mode !== 'demo' && Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) return showOffline();
+    Session = null;
+  }
   if (Session?.role === 'none') {
-    await Api.signOut();
+    await Api.signOut().catch(() => {});
     Session = null;
   }
   route(true);
